@@ -21,12 +21,12 @@ main{left:6%;width:44%}aside{right:6%;width:38%}
 .day{display:table-cell;color:#aaa;font-size:2vmin}
 .day b{color:#eee}.icon{font-size:3.1vmin;margin:1.5vmin 0}.rain{color:#9ebfd3;margin-top:1vmin;font-size:1.75vmin}
 #status{font-size:1.8vmin}#status:not(:empty){margin-top:2vmin}
-button,label{color:#aaa;background:none;border:0;font:inherit;cursor:pointer;padding:1vmin}
-nav{display:flex;align-items:center;margin:0 0 3vmin 1vmin}nav button{font-size:4vmin;width:6vmin}#month{font-size:3.5vmin;text-align:left;width:auto;flex:1;color:#eee}#month span{color:#888;font-weight:300}
+
+nav{display:flex;align-items:center;margin:0 0 3vmin 1vmin}#month{font-size:3.5vmin;text-align:left;width:auto;flex:1;color:#eee}#month span{color:#888;font-weight:300}
 th{color:#888;font-size:1.6vmin;letter-spacing:.08em;font-weight:500}th,td{height:6.5vmin;padding:0}
 a{color:inherit;text-decoration:none}td span{display:inline-block;width:5.4vmin;line-height:5.4vmin;border-radius:50%;font-size:2.4vmin}td:first-child{color:#aaa}span.today{background:#ffc084;color:#000;font-weight:600}
-footer{display:none;position:absolute;bottom:4%;left:5%;background:#000}input{position:absolute;opacity:0;width:1px;height:1px}body>a{position:absolute;right:6%;bottom:4%;color:#777;font-size:1.5vmin}
-@media(orientation:portrait){main,aside{width:78%;left:11%}main{top:25%}aside{top:72%}#date{margin-bottom:3vmin}nav{margin-bottom:0}footer{bottom:0}body>a{bottom:1%}}
+#credit{position:absolute;right:6%;bottom:4%;color:#777;font-size:1.5vmin}
+@media(orientation:portrait){main,aside{width:78%;left:11%}main{top:25%}aside{top:72%}#date{margin-bottom:3vmin}nav{margin-bottom:0}#credit{bottom:1%}}
 main{left:5%;width:46%}aside{right:5%;width:39%}
 
 
@@ -34,46 +34,45 @@ main{left:5%;width:46%}aside{right:5%;width:39%}
 
 
 
-#clock{width:100%;max-width:80vh;cursor:pointer;margin:0 0 3vmin;line-height:0}
+#clock{width:100%;max-width:80vh;margin:0 0 3vmin;line-height:0}
 #clock svg{width:100%;height:auto;display:block;pointer-events:none}
 @media(orientation:portrait){#clock{max-width:58vh}}
 main,aside{top:41%}
 #verse{position:absolute;bottom:0;left:0;right:0;height:17%;box-sizing:border-box;border-top:1px solid #302a22;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%}
-#verse a{display:block;width:100%}#verseText{font:2.95vmin/1.25 Georgia,serif;color:#f5f1eb;display:block;max-height:10vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#verse div{display:block;width:100%}#verseText{font:2.95vmin/1.25 Georgia,serif;color:#f5f1eb;display:block;max-height:10vh;overflow:hidden}
 #verseRef{display:block;color:#ffb569;font:600 1.7vmin/1.4 -apple-system,Helvetica,sans-serif;letter-spacing:.08em;margin-top:1vmin}
-footer{bottom:18%;z-index:4}body>a{right:1%;bottom:17.5%;font-size:1.2vmin}
-@media(orientation:portrait){main{top:21%}aside{top:66%;transform:translateY(-50%) scale(.89)}#verse{height:13%}body>a{bottom:13.5%}footer{bottom:14%}}
+#credit{right:1%;bottom:17.5%;font-size:1.2vmin}
+@media(orientation:portrait){main{top:21%}aside{top:66%;transform:translateY(-50%) scale(.89)}#verse{height:13%}#credit{bottom:13.5%}}
 html.night body>*:not(main),html.night main>*:not(#clock){display:none!important}
 html.night main{top:50%;left:50%;width:57%;transform:translate(-50%,-50%)}
 html.night #clock{max-width:none;margin:0;pointer-events:none}
 html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
 
 
+html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 </style>
 </head>
 
 <body>
-<section id="verse"><a href="https://www.bible.com/verse-of-the-day" target="_blank" rel="noopener noreferrer"><span id="verseText"></span><span id="verseRef">YouVersion · Verse of the Day</span></a></section>
+<section id="verse"><div><span id="verseText"></span><span id="verseRef">YouVersion · Verse of the Day</span></div></section>
 <div id="background"></div>
 <div id="overlay"></div>
 
 <main>
-  <div role="button" tabindex="0" aria-label="Clock and photo controls" id="clock"></div>
+  <div role="timer" id="clock"></div>
   <div id="date"></div>
   <div id="weather">Sylmar, CA 91342</div>
   <div id="forecast"></div><div id="status"></div>
 </main>
 
-<aside><nav><button id="month" aria-label="Back to current month"></button><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></nav><table><thead><tr><th>SUN</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th></tr></thead><tbody id="dates"></tbody></table></aside>
-<footer id="tools"><button id="dark">Black</button>
-  <label for="photos">＋ Photos</label>
-  <input type="file" id="photos" accept="image/*" multiple>
-  <button onclick="nextPhoto()">Next ›</button>
-</footer>
+<aside><nav><div id="month"></div></nav><table><thead><tr><th>SUN</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th></tr></thead><tbody id="dates"></tbody></table></aside>
 
-<a href="https://open-meteo.com/">Open-Meteo</a>
+
+<small id="credit">Open-Meteo</small>
 
 <script>
+function fitVerse(){var v=byId('verseText');if(!v.textContent||!v.clientHeight)return;var size=2.95;v.style.fontSize=size+'vmin';while(v.scrollHeight>v.clientHeight&&size>0.7){size-=0.1;v.style.fontSize=size+'vmin'}}
+window.addEventListener('resize',fitVerse);
 try{localStorage.removeItem('ipad.calendar.id')}catch(e){}
 var offset=0;
 function stamp(d){return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
@@ -98,7 +97,7 @@ function drawTime(h,m){
  var digits=h+m,x=[2,94,224,316];
  for(var i=0;i<4;i++)svg.appendChild(shape('path',{d:shapes[Number(digits.charAt(i))],transform:'translate('+x[i]+' 2)',stroke:i<2?'#fafafa':'#ffb569','stroke-width':20,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  for(var j=0;j<2;j++)svg.appendChild(shape('circle',{cx:199,cy:45+j*42,r:9,fill:'#a5a5aa'}));
- box.setAttribute('aria-label',h+':'+m+', photo controls');box.innerHTML='';box.appendChild(svg);lastTime=h+m;
+ box.setAttribute('aria-label',h+':'+m);box.innerHTML='';box.appendChild(svg);lastTime=h+m;
 }
 var lastDay=new Date().toDateString(),timer;
 function byId(id){return document.getElementById(id)}
@@ -115,14 +114,14 @@ function calendar(){
  }
  byId('dates').innerHTML=html;
 }
-byId('prev').onclick=function(){offset--;calendar()};
-byId('next').onclick=function(){offset++;calendar()};
-byId('month').onclick=function(){offset=0;calendar()};
+
+
+
 calendar();
-function hideTools(){byId('tools').style.display='none'}
-byId('clock').onclick=function(){clearTimeout(timer);byId('tools').style.display='block';timer=setTimeout(hideTools,8000)};
-byId('clock').onkeydown=function(e){if(e.keyCode===13||e.keyCode===32)this.click()};
-byId('dark').onclick=function(){images.forEach(function(url){URL.revokeObjectURL(url)});images=[];byId('photos').value='';byId('background').style.backgroundImage='none';document.body.className='';hideTools()};
+
+
+
+
 var verseDay='',retryVerse=0;
 function checkVerse(now){
  var key=stamp(now);
@@ -132,7 +131,7 @@ function checkVerse(now){
  line.textContent='';label.textContent='YouVersion · Verse of the Day';
  function show(v){
   if(v.date.split('-').join('')!==stamp(new Date()))return;
-  verseDay=key;line.textContent=v.text;line.style.fontSize=v.text.length>200?'2.1vmin':v.text.length>115?'2.5vmin':'2.95vmin';
+  verseDay=key;line.textContent=v.text;fitVerse();
   label.textContent=v.reference+'  ·  NIV  ·  YouVersion';
   try{localStorage.setItem('dailyVerse',JSON.stringify(v))}catch(e){}
  }
@@ -150,7 +149,7 @@ function updateClock() {
   var m = ("0"+d.getMinutes()).slice(-2);
 
   var night=d.getHours()>=22 || d.getHours()<6;
-  if(night!==document.documentElement.classList.contains('night')){document.documentElement.classList.toggle('night');hideTools()}
+  if(night!==document.documentElement.classList.contains('night')){document.documentElement.classList.toggle('night');if(!night)fitVerse()}
   drawTime(h,m);
   if(!night)checkVerse(d);
   document.getElementById("date").textContent =
@@ -209,38 +208,7 @@ function weather() {
   x.send();
 }
 weather();
-var images = [];
-var current = 0;
 
-function showPhoto() {
-  if(images.length) {
-    document.getElementById("background").style.backgroundImage =
-      "url("+images[current]+")";
-  }
-}
-
-function nextPhoto() {
-  if(images.length) {
-    current = (current+1)%images.length;
-    showPhoto();
-  }
-}
-
-document.getElementById("photos").onchange = function() {
-  var files = this.files;
-  if(!files.length) return;
-  images.forEach(function(url){URL.revokeObjectURL(url)});
-  document.body.className='photo';hideTools();
-  images = [];
-  current = 0;
-
-  for(var i=0;i<files.length;i++) {
-    images.push(URL.createObjectURL(files[i]));
-  }
-  showPhoto();
-};
-
-setInterval(nextPhoto,60000);
 </script>
 </body>
 </html>
