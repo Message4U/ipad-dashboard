@@ -7,90 +7,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>My Dashboard</title>
 
+<meta name="theme-color" content="#000000">
 <style>
-body {
-  margin: 0;
-  background: linear-gradient(145deg,#142d48,#b87b68,#273c50);
-  color: white;
-  font-family: -apple-system, Helvetica, sans-serif;
-  height: 100vh;
-  overflow: hidden;
-}
-#background {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-}
-#overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(120deg,rgba(0,0,0,.55),transparent);
-}
-main {
-  position: absolute;
-  top: 7%;
-  left: 5%;
-}
-#clock {
-  font-size: 18vmin;
-  font-weight: 200;
-  letter-spacing: -5px;
-}
-#date {
-  font-size: 4vmin;
-  margin-bottom: 18px;
-}
-#weather {
-  font-size: 3.5vmin;
-}
-footer {
-  position: absolute;
-  bottom: 5%;
-  left: 5%;
-}
-label,button {
-  background: rgba(0,0,0,.35);
-  border: 1px solid rgba(255,255,255,.3);
-  border-radius: 20px;
-  padding: 15px 22px;
-  color: white;
-  font-size: 18px;
-  cursor: pointer;
-}
-input {
-  display: none;
-}
-a {
-  position: absolute;
-  bottom: 3%;
-  right: 3%;
-  color: white;
-  font-size: 12px;
-}
-
-#forecast {
-  margin-top:3vmin;
-  background:rgba(12,23,37,.62);
-  display:table;
-  table-layout:fixed;
-  width:83vmin;
-  border-radius:2.5vmin;
-  font-size:2.35vmin;
-}
-#forecast:empty {display:none}
-.day {display:table-cell;text-align:center;padding:2vmin 0}
-.day + .day {border-left:1px solid rgba(255,255,255,.16)}
-.day span {color:#ced9e7}
-.icon {font-size:4vmin;margin:1vmin 0}
-.rain {margin-top:1vmin;color:#bce4ff;font-size:2vmin}
-#status {margin-top:1em}
+html,body{margin:0;background:#000;color:#eee;font:2.2vmin -apple-system,Helvetica,sans-serif;overflow:hidden}
+#background,#overlay{position:fixed;top:0;left:0;width:100%;height:100%;background-size:cover;background-position:center}
+.photo #overlay{background:rgba(0,0,0,.68)}
+main,aside{position:absolute;top:48%;transform:translateY(-50%)}
+main{left:6%;width:44%}aside{right:6%;width:38%}
+#clock{font-size:18vmin;line-height:1.1;font-weight:200;letter-spacing:-.06em;margin-left:-.04em;cursor:pointer}
+#date{font-size:3.1vmin;color:#bbb;margin:1vmin 0 7vmin}
+#weather{font-size:2.6vmin;margin-bottom:3vmin}
+#forecast,table{display:table;width:100%;table-layout:fixed;text-align:center;border-collapse:collapse}
+.day{display:table-cell;color:#aaa;font-size:2vmin}
+.day b{color:#eee}.icon{font-size:3.1vmin;margin:1.5vmin 0}.rain{color:#9ebfd3;margin-top:1vmin;font-size:1.75vmin}
+#status{font-size:1.8vmin}#status:not(:empty){margin-top:2vmin}
+button,label{color:#aaa;background:none;border:0;font:inherit;cursor:pointer;padding:1vmin}
+nav{display:flex;align-items:center;margin:0 0 3vmin 1vmin}nav button{font-size:4vmin;width:6vmin}#month{font-size:3.5vmin;text-align:left;width:auto;flex:1;color:#eee}#month span{color:#888;font-weight:300}
+th{color:#888;font-size:1.6vmin;letter-spacing:.08em;font-weight:500}th,td{height:6.5vmin;padding:0}
+a{color:inherit;text-decoration:none}td a{display:inline-block;width:5.4vmin;line-height:5.4vmin;border-radius:50%;font-size:2.4vmin}td:first-child{color:#aaa}a.today{background:#ffc084;color:#000;font-weight:600}
+footer{display:none;position:absolute;bottom:4%;left:5%;background:#000}input{position:absolute;opacity:0;width:1px;height:1px}body>a{position:absolute;right:6%;bottom:4%;color:#777;font-size:1.5vmin}
+@media(orientation:portrait){main,aside{width:78%;left:11%}main{top:25%}aside{top:72%}#date{margin-bottom:3vmin}nav{margin-bottom:0}footer{bottom:0}body>a{bottom:1%}}
 </style>
 </head>
 
@@ -99,13 +35,14 @@ a {
 <div id="overlay"></div>
 
 <main>
-  <div id="clock"></div>
+  <div role="button" tabindex="0" aria-label="Relógio e opções de fotos" id="clock"></div>
   <div id="date"></div>
   <div id="weather">Sylmar, CA 91342</div>
   <div id="forecast"></div><div id="status"></div>
 </main>
 
-<footer>
+<aside><nav><button id="month" aria-label="Voltar ao mês atual"></button><button id="prev" aria-label="Mês anterior">‹</button><button id="next" aria-label="Próximo mês">›</button></nav><table><thead><tr><th>DOM</th><th>SEG</th><th>TER</th><th>QUA</th><th>QUI</th><th>SEX</th><th>SÁB</th></tr></thead><tbody id="dates"></tbody></table></aside>
+<footer id="tools"><button id="dark">Preto</button>
   <label for="photos">＋ Fotos</label>
   <input type="file" id="photos" accept="image/*" multiple>
   <button onclick="nextPhoto()">Próxima ›</button>
@@ -114,8 +51,31 @@ a {
 <a href="https://open-meteo.com/">Open-Meteo</a>
 
 <script>
+var offset=0,lastDay='',timer;
+function byId(id){return document.getElementById(id)}
+function calendar(){
+ var now=new Date(),first=new Date(now.getFullYear(),now.getMonth()+offset,1),m=first.getMonth(),y=first.getFullYear();
+ var start=first.getDay(),count=new Date(y,m+1,0).getDate(),html='';
+ byId('month').innerHTML='Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro'.split(' ')[m]+' <span>'+y+'</span>';
+ for(var i=0;i<42;i++){
+  if(i%7===0)html+='<tr>';
+  var n=i-start+1;
+  html+='<td>';
+  if(n>0 && n<=count)html+='<a '+(!offset && n===now.getDate()?'class="today" aria-current="date" ':'')+'target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/0/r/day/'+y+'/'+(m+1)+'/'+n+'">'+n+'</a>';
+  html+='</td>';if(i%7===6)html+='</tr>';
+ }
+ byId('dates').innerHTML=html;
+}
+byId('prev').onclick=function(){offset--;calendar()};
+byId('next').onclick=function(){offset++;calendar()};
+byId('month').onclick=function(){offset=0;calendar()};
+function hideTools(){byId('tools').style.display='none'}
+byId('clock').onclick=function(){clearTimeout(timer);byId('tools').style.display='block';timer=setTimeout(hideTools,8000)};
+byId('clock').onkeydown=function(e){if(e.keyCode===13||e.keyCode===32)this.click()};
+byId('dark').onclick=function(){images.forEach(function(url){URL.revokeObjectURL(url)});images=[];byId('photos').value='';byId('background').style.backgroundImage='none';document.body.className='';hideTools()};
 function updateClock() {
   var d = new Date();
+  if(lastDay!==d.toDateString()){lastDay=d.toDateString();offset=0;calendar()}
   var days = [
     "Domingo","Segunda-feira","Terça-feira",
     "Quarta-feira","Quinta-feira","Sexta-feira","Sábado"
@@ -204,6 +164,8 @@ function nextPhoto() {
 document.getElementById("photos").onchange = function() {
   var files = this.files;
   if(!files.length) return;
+  images.forEach(function(url){URL.revokeObjectURL(url)});
+  document.body.className='photo';hideTools();
   images = [];
   current = 0;
 
