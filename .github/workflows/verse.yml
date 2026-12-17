@@ -1,0 +1,38 @@
+name: Daily YouVersion verse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verse.yml']
+  schedule:
+    - cron: '7 7,8,9,13,18 * * *'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read today's English verse from Bible.com
+        run: |
+          python3 - <<'PY'
+          import datetime, zoneinfo, urllib.request, re, html, json, pathlib
+          today = datetime.datetime.now(zoneinfo.ZoneInfo('America/Los_Angeles')).date().isoformat()
+          path = pathlib.Path('verse.json')
+          if path.exists() and json.loads(path.read_text())['date'] == today:
+              exit()
+          req = urllib.request.Request('https://www.bible.com/verse-of-the-day',headers={'Accept-Language':'en-US','User-Agent':'DailyVerseDashboard/1.0'})
+          page = urllib.request.urlopen(req,timeout=30).read().decode()
+          match = re.search(r'<time[^>]*datetime="'+today+r'[^" ]*"[^>]*>.*?</time>.*?<p[^>]*>(.*?)</p>.*?<p[^>]*>(.*?)</p>.*?href="/bible/111/[^" ]+NIV"',page,re.I|re.S)
+          if not match: raise ValueError('No matching NIV verse for '+today)
+          ref,text = [' '.join(html.unescape(re.sub('<[^>]+>',' ',v)).split()) for v in match.groups()]
+          if not re.search(r'\d+:\d+',ref) or len(ref)>80 or not 4<len(text)<2000: raise ValueError('Unexpected verse format')
+          path.write_text(json.dumps(dict(date=today,reference=ref,text=text),ensure_ascii=False)+'\n')
+          PY
+          git add verse.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh daily verse from YouVersion'
+          git push origin HEAD:main
