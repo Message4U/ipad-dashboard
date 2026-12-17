@@ -54,10 +54,15 @@ html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-
 #pip svg{width:100%;height:100%;display:block}
 @media(orientation:landscape){main{top:48%}#date{margin-bottom:4vmin}#clock{margin-bottom:2vmin}}
 @media(orientation:portrait){main{top:26%}#pip{width:38vh;height:14.4vh}#date{margin-bottom:1vmin}#clock{margin-bottom:1vmin}}
+#pipBubble{position:fixed;display:none;z-index:5;box-sizing:border-box;width:max-content;max-width:min(36vw,340px);padding:1.3vmin 2vmin;border-radius:1.8vmin;background:#e8edf2;color:#253342;font:500 2.1vmin/1.35 -apple-system,Helvetica,sans-serif;text-align:center;box-shadow:0 3px 14px #0005;overflow-wrap:anywhere;transform:translateY(-50%)}
+#pipBubble:after{content:"";position:absolute;right:-10px;top:50%;transform:translateY(-50%);border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:11px solid #e8edf2}
+#pipBubble small{display:block;margin-top:.5vmin;font-size:1.5vmin;color:#617080;text-align:right}
+@media(orientation:portrait){#pipBubble{max-width:55vw}}
 </style>
 </head>
 
 <body>
+<div id="pipBubble" aria-hidden="true"><span>Olá, família! O PIP agora tem voz.</span><small>— PIP</small></div>
 <section id="verse"><div><span id="verseText"></span><span id="verseRef">YouVersion · Verse of the Day</span></div></section>
 <div id="background"></div>
 <div id="overlay"></div>
@@ -233,7 +238,18 @@ weather();
 
 (function(){
  var start=0, slot=-1, wink=0, active=false, frame=0, position=0;
- var pet=byId('pip');
+ var pet=byId('pip'),bubble=byId('pipBubble');
+ function hideBubble(){bubble.style.display='none'}
+ function showBubble(t){
+  if(position!==4||t<1.6||t>=57.4){hideBubble();return}
+  var rect=pet.getBoundingClientRect(),edge=byId('verse').getBoundingClientRect().top;
+  bubble.style.display='block';
+  var w=bubble.offsetWidth,h=bubble.offsetHeight;
+  var x=Math.max(8,Math.min(window.innerWidth-w-8,rect.left+rect.width*.43-w-12));
+  var y=Math.max(h/2+8,Math.min(edge-h/2-5,rect.top+rect.height*.47));
+  bubble.style.left=x+'px';bubble.style.top=y+'px';
+  bubble.style.opacity=Math.min(1,(t-1.6)*3,(57.4-t)*3);
+ }
  function move(id,s){byId(id).setAttribute('transform',s)}
  function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
  var initialSlot=-1;
@@ -280,7 +296,7 @@ weather();
   var now=Date.now(),t=(now-start)/1000;
   if(!active)return;
   if(t>=59||document.hidden||document.documentElement.classList.contains('night')){
-   pet.style.display='none';active=false;return;
+   pet.style.display='none';hideBubble();active=false;return;
   }
   if(gripTime!==lastTime||position===4&&t<2&&Math.floor(t*20)%5===0){grip();gripTime=lastTime}
   var rise=smooth(t/1.5)*smooth((59-t)/1.6),turn=smooth((t-4)/.85)-smooth((t-8)/1.2)+smooth((t-14)/.75)-smooth((t-17)/.8);
@@ -300,14 +316,14 @@ weather();
    move('rightLeg','translate(130 198) rotate('+(-9-swing)+')');
   }
   pet.style.opacity=position===4?rise:Math.min(1,t*4,(59-t)*4);
-  frame=setTimeout(animate,50);
+  showBubble(t);frame=setTimeout(animate,50);
  }
  pipTick=function(d,night){
   var minute=Math.floor(d.getTime()/60000);
-  if(night||document.hidden){clearTimeout(frame);active=false;pet.style.display='none';slot=-1;return}
+  if(night||document.hidden){clearTimeout(frame);active=false;pet.style.display='none';hideBubble();slot=-1;return}
   if(initialSlot<0)initialSlot=minute;
   if(slot===minute)return;
-  clearTimeout(frame);slot=minute;active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
+  clearTimeout(frame);hideBubble();slot=minute;active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
  };
  window.addEventListener('resize',function(){gripTime=''});updateClock();
 })();
