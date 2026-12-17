@@ -50,6 +50,10 @@ html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
 
 
 html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#pip{position:absolute;display:none;left:41%;bottom:100%;width:26vh;height:19.72vh;transform:translate(-50%,9%);overflow:hidden;z-index:2}
+#pip svg{width:100%;height:100%;display:block}
+@media(orientation:landscape){main{top:48%}#date{margin-bottom:4vmin}#clock{margin-bottom:2vmin}}
+@media(orientation:portrait){main{top:26%}#pip{width:19vh;height:14.4vh}#date{margin-bottom:1vmin}#clock{margin-bottom:1vmin}}
 </style>
 </head>
 
@@ -58,7 +62,22 @@ html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-
 <div id="background"></div>
 <div id="overlay"></div>
 
-<main>
+<main><div id="pip" aria-hidden="true"><svg viewBox="0 0 240 182" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<radialGradient id="porcelain" cx="36%" cy="19%" r="82%"><stop stop-color="#fff"/><stop offset=".36" stop-color="#f5eee4"/><stop offset=".68" stop-color="#d6c9b9"/><stop offset=".87" stop-color="#8d7d72"/><stop offset=".97" stop-color="#563d29"/><stop offset="1" stop-color="#ffb76a"/></radialGradient>
+<linearGradient id="titanium"><stop stop-color="#241a14"/><stop offset=".17" stop-color="#ac9271"/><stop offset=".31" stop-color="#423933"/><stop offset=".55" stop-color="#e7d7c1"/><stop offset=".72" stop-color="#5a4d41"/><stop offset=".91" stop-color="#211b19"/><stop offset="1" stop-color="#dda867"/></linearGradient>
+<linearGradient id="glass" x2=".28" y2="1"><stop stop-color="#574b3e"/><stop offset=".26" stop-color="#171614"/><stop offset=".65" stop-color="#060505"/><stop offset="1" stop-color="#38210f"/></linearGradient>
+<radialGradient id="led"><stop stop-color="#ffb22c" stop-opacity=".95"/><stop offset=".45" stop-color="#fc8300" stop-opacity=".43"/><stop offset="1" stop-color="#ff7100" stop-opacity="0"/></radialGradient>
+<g id="eye"><ellipse rx="26" ry="35" fill="url(#led)"/><rect x="-7" y="-16" width="14" height="32" rx="7" fill="#ffad28"/><rect x="-5.5" y="-15" width="11" height="30" rx="6" fill="#ffe19a"/></g>
+<g id="finger"><rect x="-7" y="0" width="14" height="25" rx="7" fill="url(#porcelain)" stroke="#49392b"/><path d="M-6 11Q0 8 6 11" stroke="#685445" fill="none"/></g>
+<g id="paw"><ellipse cy="13" rx="24" ry="9" opacity=".24"/><path d="M-28 11Q-29 -9 0 -6Q24 -6 22 10" fill="url(#porcelain)"/><use xlink:href="#finger" transform="translate(-13 0) rotate(12) scale(.9)"/><use xlink:href="#finger" transform="translate(0 -2)"/><use xlink:href="#finger" transform="translate(13 0) rotate(-8) scale(.88)"/></g>
+</defs>
+<g id="lift"><path d="M48 166Q53 134 105 135Q161 135 168 166" fill="url(#porcelain)"/><rect x="89" y="105" width="35" height="43" rx="8" fill="url(#titanium)"/><path d="M89 132h35M90 139h33" stroke="#37291e" stroke-width="3"/>
+<g id="head"><ellipse cx="176" cy="81" rx="14" ry="26" fill="url(#titanium)"/><rect x="31" y="12" width="154" height="128" rx="62" fill="url(#porcelain)" stroke="#dbb079" stroke-width="1.4"/>
+<path d="M60 29Q107 -2 149 29M48 62Q60 29 88 23" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2"/><path d="M70 20Q100 25 107 49M154 26L148 48" stroke="#958574" stroke-opacity=".64" fill="none"/>
+<ellipse cx="39" cy="82" rx="21" ry="30" fill="url(#titanium)" stroke="#36281d" stroke-width="2"/><ellipse cx="36" cy="82" rx="15" ry="24" fill="url(#glass)" stroke="#b79a76"/><ellipse cx="36" cy="82" rx="11" ry="19" fill="url(#titanium)" opacity=".75"/>
+<g id="face"><rect x="64" y="44" width="114" height="86" rx="39" fill="url(#glass)" stroke="#433327" stroke-width="3"/><path d="M72 72Q84 36 144 49Q157 50 165 61Q111 46 72 72" fill="#fff" opacity=".13"/><path d="M143 49l8 2 6 14-9 -3zM154 53l6 4 6 13-6 -3z" fill="#fff" opacity=".16"/><g id="look"><g id="blink"><use xlink:href="#eye" x="-22"/><use xlink:href="#eye" x="22"/></g></g></g></g></g>
+<g id="paws"><use xlink:href="#paw" transform="translate(47 154)"/><use xlink:href="#paw" transform="translate(194 154) scale(-1 1)"/></g></svg></div>
   <div role="timer" id="clock"></div>
   <div id="date"></div>
   <div id="weather">Sylmar, CA 91342</div>
@@ -209,6 +228,38 @@ function weather() {
 }
 weather();
 
+
+(function(){
+ var start=0, next=0, wink=0, active=false, frame=0;
+ var pet=byId('pip');
+ function move(id,s){byId(id).setAttribute('transform',s)}
+ function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+ function animate(){
+  var now=Date.now(),t=(now-start)/1000;
+  if(!active)return;
+  if(t>22||document.hidden||document.documentElement.classList.contains('night')){
+   pet.style.display='none';active=false;next=now+35000+Math.random()*40000;return;
+  }
+  var rise=smooth(t/1.5)*smooth((22-t)/1.6),turn=smooth((t-4)/.85)-smooth((t-8)/1.2)+smooth((t-14)/.75)-smooth((t-17)/.8);
+  var angle=11+3*Math.sin(t*1.2)-18*turn-13*(smooth((t-10)/.75)-smooth((t-12)/1.1));
+  var gaze=5*Math.sin(t*.86)+6*turn;
+  if(t-wink>.22)wink=t+2+Math.random()*3.5;
+  var open=1-.94*Math.max(0,1-Math.abs(t-wink-.11)/.11);
+  move('lift','translate(0 '+((1-rise)*169+2*Math.sin(t*2))+')');
+  move('head','rotate('+angle+' 106 114)');
+  move('face','translate('+(turn*3-2)+' 0)');
+  move('look','translate('+(121+gaze)+' '+(91+4*Math.sin(t*1.2)-5*turn)+')');
+  move('blink','scale(1 '+open+')');
+  move('paws','translate(0 '+(38*(1-smooth(t/.65)*smooth((22-t)/.65)))+')');
+  pet.style.opacity=Math.min(1,t*4,(22-t)*4);
+  frame=setTimeout(animate,50);
+ }
+ function visit(){
+  if(active||document.hidden||document.documentElement.classList.contains('night')||Date.now()<next)return;
+  active=true;start=Date.now();wink=2.5;pet.style.display='block';animate();
+ }
+ visit();setInterval(visit,2000);
+})();
 </script>
 </body>
 </html>
