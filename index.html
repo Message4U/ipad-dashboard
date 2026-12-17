@@ -77,7 +77,7 @@ html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-
 <path d="M60 29Q107 -2 149 29M48 62Q60 29 88 23" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2"/><path d="M70 20Q100 25 107 49M154 26L148 48" stroke="#958574" stroke-opacity=".64" fill="none"/>
 <ellipse cx="39" cy="82" rx="21" ry="30" fill="url(#titanium)" stroke="#36281d" stroke-width="2"/><ellipse cx="36" cy="82" rx="15" ry="24" fill="url(#glass)" stroke="#b79a76"/><ellipse cx="36" cy="82" rx="11" ry="19" fill="url(#titanium)" opacity=".75"/>
 <g id="face"><rect x="64" y="44" width="114" height="86" rx="39" fill="url(#glass)" stroke="#433327" stroke-width="3"/><path d="M72 72Q84 36 144 49Q157 50 165 61Q111 46 72 72" fill="#fff" opacity=".13"/><path d="M143 49l8 2 6 14-9 -3zM154 53l6 4 6 13-6 -3z" fill="#fff" opacity=".16"/><g id="look"><g id="blink"><use xlink:href="#eye" x="-22"/><use xlink:href="#eye" x="22"/></g></g></g></g></g>
-<g id="paws"><path id="arms" stroke="#817264" stroke-width="12" stroke-linecap="round" fill="none"/><use xlink:href="#paw" id="leftPaw" transform="translate(47 154)"/><use xlink:href="#paw" id="rightPaw" transform="translate(194 154) scale(-1 1)"/></g></svg></div>
+<g id="paws"><rect id="ledge" x="12" y="161" width="216" height="4" rx="2" fill="#d69a60"/><path id="arms" stroke="#817264" stroke-width="12" stroke-linecap="round" fill="none"/><use xlink:href="#paw" id="leftPaw" transform="translate(47 154)"/><use xlink:href="#paw" id="rightPaw" transform="translate(194 154) scale(-1 1)"/></g></svg></div>
   <div role="timer" id="clock"></div>
   <div id="date"></div>
   <div id="weather">Sylmar, CA 91342</div>
@@ -159,6 +159,7 @@ function checkVerse(now){
  var req=new XMLHttpRequest();req.open('GET','https://raw.githubusercontent.com/Message4U/ipad-dashboard/main/verse.json?day='+key,true);req.timeout=18000;
  req.onload=function(){try{show(JSON.parse(req.responseText))}catch(e){}};req.send();
 }
+var pipTick;
 function updateClock() {
   var d = new Date();
   if(lastDay!==d.toDateString()){lastDay=d.toDateString();offset=0;calendar()}
@@ -170,6 +171,7 @@ function updateClock() {
   var night=d.getHours()>=22 || d.getHours()<6;
   if(night!==document.documentElement.classList.contains('night')){document.documentElement.classList.toggle('night');if(!night)fitVerse()}
   drawTime(h,m);
+  if(typeof pipTick==='function')pipTick(d,night);
   if(!night)checkVerse(d);
   document.getElementById("date").textContent =
     days[d.getDay()]+", "+months[d.getMonth()]+" "+d.getDate();
@@ -230,14 +232,28 @@ weather();
 
 
 (function(){
- var start=0, next=0, wink=0, active=false, frame=0;
+ var start=0, slot=-1, wink=0, active=false, frame=0, position=0;
  var pet=byId('pip');
  function move(id,s){byId(id).setAttribute('transform',s)}
  function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
  function grip(){
-  var ratio=byId('clock').getBoundingClientRect().width*480/(398*pet.getBoundingClientRect().width);
+  var clock=byId('clock').getBoundingClientRect(),month=byId('month').getBoundingClientRect();
+  var wide=window.innerWidth>window.innerHeight;
+  position=slot%(wide?4:3);
+  var cal=position===3;
+  var height=Math.min(window.innerHeight*(wide ? .197 : .144),clock.top*1.02);
+  if(cal)height=Math.min(height,month.top*.93,month.width*.42);
+  pet.style.height=height+'px';pet.style.width=(height*480/182)+'px';
+  var ratio=clock.width*182/(398*height);
   var top=[40,48,40,39,56,40,48,40,40,40];
-  var l=120+(94+top[+lastTime.charAt(1)]-199)*ratio,r=120+(224+top[+lastTime.charAt(2)]-199)*ratio;
+  var x=[2,94,224,316],i=cal?0:position;
+  var a=x[i]+top[+lastTime.charAt(i)],b=x[i+1]+top[+lastTime.charAt(i+1)];
+  var mid=(a+b)/2;
+  pet.style.left=(cal?month.left-clock.left+month.width*.67:mid*clock.width/398)+'px';
+  pet.style.bottom=cal?(pet.parentNode.offsetHeight+clock.top-month.top+height*.13)+'px':'100%';
+  var reach=cal?72:Math.min(109,(b-a)*ratio/2);
+  var l=120-reach,r=120+reach;
+  byId('ledge').style.display=cal?'block':'none';
   move('leftPaw','translate('+l+' 154)');move('rightPaw','translate('+r+' 154) scale(-1 1)');
   byId('arms').setAttribute('d','M'+l+' 159 Q'+(l+12)+' 138 84 151 M'+r+' 159 Q'+(r-12)+' 138 139 151');
  }
@@ -246,7 +262,7 @@ weather();
   var now=Date.now(),t=(now-start)/1000;
   if(!active)return;
   if(t>22||document.hidden||document.documentElement.classList.contains('night')){
-   pet.style.display='none';active=false;next=now+35000+Math.random()*40000;return;
+   pet.style.display='none';active=false;return;
   }
   if(gripTime!==lastTime){grip();gripTime=lastTime}
   var rise=smooth(t/1.5)*smooth((22-t)/1.6),turn=smooth((t-4)/.85)-smooth((t-8)/1.2)+smooth((t-14)/.75)-smooth((t-17)/.8);
@@ -263,11 +279,13 @@ weather();
   pet.style.opacity=Math.min(1,t*4,(22-t)*4);
   frame=setTimeout(animate,50);
  }
- function visit(){
-  if(active||document.hidden||document.documentElement.classList.contains('night')||Date.now()<next)return;
-  active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
- }
- window.addEventListener('resize',function(){gripTime=''});visit();setInterval(visit,2000);
+ pipTick=function(d,night){
+  var minute=Math.floor(d.getTime()/60000);
+  if(night||document.hidden){clearTimeout(frame);active=false;pet.style.display='none';slot=-1;return}
+  if(slot===minute)return;
+  clearTimeout(frame);slot=minute;active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
+ };
+ window.addEventListener('resize',function(){gripTime=''});updateClock();
 })();
 </script>
 </body>
