@@ -238,10 +238,15 @@ weather();
 
 (function(){
  var start=0, slot=-1, wink=0, active=false, frame=0, position=0;
- var pet=byId('pip'),bubble=byId('pipBubble');
+ var pet=byId('pip'),bubble=byId('pipBubble'),messages=[],chosen=null,lastChosen='',db='https://pip-messenger-default-rtdb.firebaseio.com',lastStatus=0;
+ function refreshMessages(){fetch(db+'/messages.json?orderBy=%22created%22&limitToLast=100',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json()}).then(function(data){messages=Object.keys(data||{}).map(function(k){return Object.assign({id:k},data[k])}).filter(function(m){return typeof m.text==='string'&&typeof m.sender==='string'&&m.created>Date.now()-7200000&&m.created<=Date.now()+60000}).sort(function(a,b){return a.created-b.created})}).catch(function(){})}
+ refreshMessages();setInterval(refreshMessages,5000);
+ function selectMessage(){var valid=messages.filter(function(m){return m.created>Date.now()-7200000});var i=valid.findIndex(function(m){return m.id===lastChosen});chosen=valid.length?valid[(i+1)%valid.length]:null;if(chosen){lastChosen=chosen.id;bubble.querySelector('span').textContent=chosen.text.slice(0,150);bubble.querySelector('small').textContent='— '+chosen.sender.slice(0,30)}}
+ function publishStatus(d,night){if(Date.now()-lastStatus<10000)return;lastStatus=Date.now();var minute=Math.floor(d.getTime()/60000),cycle=window.innerWidth>window.innerHeight?5:4,phase=(minute-initialSlot+1000000)%cycle;fetch(db+'/status.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({updated:{'.sv':'timestamp'},next:(minute+(cycle-phase))*60000+1600,sitting:!night&&phase===0,night:!!night})}).catch(function(){})}
+
  function hideBubble(){bubble.style.display='none'}
  function showBubble(t){
-  if(position!==4||t<1.6||t>=57.4){hideBubble();return}
+  if(!chosen||chosen.created<=Date.now()-7200000||position!==4||t<1.6||t>=57.4){hideBubble();return}
   var rect=pet.getBoundingClientRect(),edge=byId('verse').getBoundingClientRect().top;
   bubble.style.display='block';
   var w=bubble.offsetWidth,h=bubble.offsetHeight;
@@ -320,10 +325,11 @@ weather();
  }
  pipTick=function(d,night){
   var minute=Math.floor(d.getTime()/60000);
-  if(night||document.hidden){clearTimeout(frame);active=false;pet.style.display='none';hideBubble();slot=-1;return}
+  if(night||document.hidden){publishStatus(d,true);clearTimeout(frame);active=false;pet.style.display='none';hideBubble();slot=-1;return}
   if(initialSlot<0)initialSlot=minute;
+  publishStatus(d,night);
   if(slot===minute)return;
-  clearTimeout(frame);hideBubble();slot=minute;active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
+  clearTimeout(frame);hideBubble();slot=minute;active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';grip();if(position===4)selectMessage();animate();
  };
  window.addEventListener('resize',function(){gripTime=''});updateClock();
 })();
