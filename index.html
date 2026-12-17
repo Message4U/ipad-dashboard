@@ -62,8 +62,8 @@ html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
   <div id="forecast"></div><div id="status"></div>
 </main>
 
-<aside><div id="tabs"><button id="localMonth">Month</button><button id="googleTab">Google Calendar</button><button id="prefs" aria-label="Calendar settings">⚙</button></div>
-<form id="setup" style="display:none"><label for="calId">Your calendar</label><p>Enter your Google Calendar email or calendar ID. Sign in to Google in Safari first.</p><input id="calId" type="email" placeholder="Google Calendar email or ID" autocapitalize="none" autocorrect="off" required><button id="saveCal" type="submit">Show calendar</button><button type="button" id="removeCal">Forget calendar</button><p>This browser saves your calendar ID and sends it to Google. Keep your calendar private.</p></form><div id="agenda" style="display:none"></div><div id="monthly"><nav><button id="month" aria-label="Back to current month"></button><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></nav><table><thead><tr><th>SUN</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th></tr></thead><tbody id="dates"></tbody></table></div></aside>
+<aside><div id="tabs"><button id="googleTab" class="on">Google Calendar</button><button id="prefs" aria-label="Calendar settings">⚙</button></div>
+<form id="setup" style="display:none"><label for="calId">Connect your calendar</label><p>Sign in to Google in Safari, then enter your calendar email or ID below.</p><input id="calId" type="email" placeholder="Google Calendar email or ID" autocapitalize="none" autocorrect="off" required><button id="saveCal" type="submit">Show calendar</button><button type="button" id="removeCal">Forget calendar</button><p>This browser saves your calendar ID and sends it to Google. Keep your calendar private.</p></form><div id="agenda" style="display:none"></div></aside>
 <footer id="tools"><button id="dark">Black</button>
   <label for="photos">＋ Photos</label>
   <input type="file" id="photos" accept="image/*" multiple>
@@ -73,29 +73,24 @@ html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
 <a href="https://open-meteo.com/">Open-Meteo</a>
 
 <script>
-var keyCal='ipad.calendar.id', calId='', selectedDate='', currentView='';
+var keyCal='ipad.calendar.id', calId='', currentView='';
 try{calId=localStorage.getItem(keyCal)||''}catch(e){}
 function viewCal(mode){
  if(mode==='agenda'&&!calId)mode='setup';
  currentView=mode;
- ['monthly','agenda','setup'].forEach(function(id){byId(id).style.display=id===mode?'block':'none'});
- byId('localMonth').className=mode==='monthly'?'on':'';
- byId('googleTab').className=mode==='monthly'?'':'on';
+ ['agenda','setup'].forEach(function(id){byId(id).style.display=id===mode?'block':'none'});
  byId('agenda').innerHTML='';
- if(mode==='setup')byId('calId').value=calId;
+ if(mode==='setup'){byId('calId').value=calId;byId('removeCal').style.display=calId?'inline-block':'none'}
  if(mode!=='agenda')return;
  var frame=document.createElement('iframe');frame.title='Google Calendar';
- frame.src='https://calendar.google.com/calendar/embed?mode=AGENDA&hl=en_US&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&ctz=America%2FLos_Angeles&src='+encodeURIComponent(calId)+(selectedDate?'&dates='+selectedDate:'');
+ frame.src='https://calendar.google.com/calendar/embed?mode=AGENDA&hl=en_US&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&ctz=America%2FLos_Angeles&src='+encodeURIComponent(calId);
  byId('agenda').appendChild(frame);
 }
-byId('localMonth').onclick=function(){viewCal('monthly')};
-byId('googleTab').onclick=function(){selectedDate='';viewCal('agenda')};
+byId('googleTab').onclick=function(){viewCal('agenda')};
 byId('prefs').onclick=function(){viewCal('setup')};
 byId('setup').onsubmit=function(e){e.preventDefault();calId=byId('calId').value.trim();try{localStorage.setItem(keyCal,calId)}catch(err){}viewCal('agenda')};
-byId('removeCal').onclick=function(){calId='';selectedDate='';byId('calId').value='';try{localStorage.removeItem(keyCal)}catch(e){}viewCal('monthly')};
+byId('removeCal').onclick=function(){calId='';byId('calId').value='';try{localStorage.removeItem(keyCal)}catch(e){}viewCal('setup')};
 function stamp(d){return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
-byId('dates').onclick=function(e){var a=e.target;if(a.tagName!=='A')return;e.preventDefault();var d=new Date(),f=new Date(d.getFullYear(),d.getMonth()+offset,Number(a.textContent));selectedDate=stamp(f);f.setDate(f.getDate()+1);selectedDate+='/'+stamp(f);viewCal('agenda')};
-viewCal(calId?'agenda':'monthly');
 var shapes=[
 'M40 11 Q11 11 11 43 V85 Q11 117 40 117 Q69 117 69 85 V43 Q69 11 40 11 Z',
 'M17 34 L48 12 V117',
@@ -119,24 +114,9 @@ function drawTime(h,m){
  for(var j=0;j<2;j++)svg.appendChild(shape('circle',{cx:199,cy:45+j*42,r:9,fill:'#a5a5aa'}));
  box.setAttribute('aria-label',h+':'+m+', photo controls');box.innerHTML='';box.appendChild(svg);lastTime=h+m;
 }
-var offset=0,lastDay='',timer;
+var lastDay=new Date().toDateString(),timer;
 function byId(id){return document.getElementById(id)}
-function calendar(){
- var now=new Date(),first=new Date(now.getFullYear(),now.getMonth()+offset,1),m=first.getMonth(),y=first.getFullYear();
- var start=first.getDay(),count=new Date(y,m+1,0).getDate(),html='';
- byId('month').innerHTML='January February March April May June July August September October November December'.split(' ')[m]+' <span>'+y+'</span>';
- for(var i=0;i<42;i++){
-  if(i%7===0)html+='<tr>';
-  var n=i-start+1;
-  html+='<td>';
-  if(n>0 && n<=count)html+='<a '+(!offset && n===now.getDate()?'class="today" aria-current="date" ':'')+'target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/u/0/r/day/'+y+'/'+(m+1)+'/'+n+'">'+n+'</a>';
-  html+='</td>';if(i%7===6)html+='</tr>';
- }
- byId('dates').innerHTML=html;
-}
-byId('prev').onclick=function(){offset--;calendar()};
-byId('next').onclick=function(){offset++;calendar()};
-byId('month').onclick=function(){offset=0;calendar()};
+viewCal('agenda');
 function hideTools(){byId('tools').style.display='none'}
 byId('clock').onclick=function(){clearTimeout(timer);byId('tools').style.display='block';timer=setTimeout(hideTools,8000)};
 byId('clock').onkeydown=function(e){if(e.keyCode===13||e.keyCode===32)this.click()};
@@ -161,7 +141,7 @@ function checkVerse(now){
 }
 function updateClock() {
   var d = new Date();
-  if(lastDay!==d.toDateString()){lastDay=d.toDateString();offset=0;calendar()}
+  if(lastDay!==d.toDateString()){lastDay=d.toDateString();if(currentView==='agenda')viewCal('agenda')}
   var days = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
   var months = 'January February March April May June July August September October November December'.split(' ');
   var h = ("0"+d.getHours()).slice(-2);
