@@ -46,7 +46,7 @@ main,aside{top:41%}
 html.night body>*:not(main),html.night main>*:not(#clock){display:none!important}
 html.night main{top:50%;left:50%;width:57%;transform:translate(-50%,-50%)}
 html.night #clock{max-width:none;margin:0;pointer-events:none}
-html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
+html.night #clock path{stroke:#262626}html.night #clock circle,html.night #clock text{fill:#262626}
 
 
 html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
@@ -113,15 +113,16 @@ var shapes=[
 'M18 111 C46 129 69 108 69 68 V42 C69 1 11 1 11 42 C11 83 69 83 69 42'
 ];
 var lastTime='';
-function drawTime(h,m){
- if(lastTime===h+m)return;
+function drawTime(h,m,period){
+ if(lastTime===h+m+period)return;
  var ns='http://www.w3.org/2000/svg',box=byId('clock');
  function shape(tag,attrs){var el=document.createElementNS(ns,tag);for(var k in attrs)el.setAttribute(k,attrs[k]);return el}
- var svg=shape('svg',{viewBox:'0 0 398 132','aria-hidden':'true'});
+ var svg=shape('svg',{viewBox:'0 0 444 132','aria-hidden':'true'});
  var digits=h+m,x=[2,94,224,316];
  for(var i=0;i<4;i++)svg.appendChild(shape('path',{d:shapes[Number(digits.charAt(i))],transform:'translate('+x[i]+' 2)',stroke:i<2?'#fafafa':'#ffb569','stroke-width':20,'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'}));
  for(var j=0;j<2;j++)svg.appendChild(shape('circle',{cx:199,cy:45+j*42,r:9,fill:'#a5a5aa'}));
- box.setAttribute('aria-label',h+':'+m);box.innerHTML='';box.appendChild(svg);lastTime=h+m;
+ var meridiem=shape('text',{x:438,y:119,'text-anchor':'end','font-size':23,'font-family':'Helvetica,Arial,sans-serif','font-weight':600,fill:'#a5a5aa'});meridiem.textContent=period;svg.appendChild(meridiem);
+ box.setAttribute('aria-label',h+':'+m+' '+period);box.innerHTML='';box.appendChild(svg);lastTime=h+m+period;
 }
 var lastDay=new Date().toDateString(),timer;
 function byId(id){return document.getElementById(id)}
@@ -170,12 +171,12 @@ function updateClock() {
   if(lastDay!==d.toDateString()){lastDay=d.toDateString();offset=0;calendar()}
   var days = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
   var months = 'January February March April May June July August September October November December'.split(' ');
-  var h = ("0"+d.getHours()).slice(-2);
+  var h = ("0"+(d.getHours()%12||12)).slice(-2);
   var m = ("0"+d.getMinutes()).slice(-2);
 
   var night=d.getHours()>=22 || d.getHours()<6;
   if(night!==document.documentElement.classList.contains('night')){document.documentElement.classList.toggle('night');if(!night)fitVerse()}
-  drawTime(h,m);
+  drawTime(h,m,d.getHours()<12?'AM':'PM');
   if(typeof pipTick==='function')pipTick(d,night);
   if(!night)checkVerse(d);
   document.getElementById("date").textContent =
