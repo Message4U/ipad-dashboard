@@ -50,10 +50,10 @@ html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
 
 
 html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-#pip{position:absolute;display:none;left:41%;bottom:100%;width:26vh;height:19.72vh;transform:translate(-50%,9%);overflow:hidden;z-index:2}
+#pip{position:absolute;display:none;left:50%;bottom:100%;width:52vh;height:19.72vh;transform:translate(-50%,12%);overflow:hidden;z-index:2}
 #pip svg{width:100%;height:100%;display:block}
 @media(orientation:landscape){main{top:48%}#date{margin-bottom:4vmin}#clock{margin-bottom:2vmin}}
-@media(orientation:portrait){main{top:26%}#pip{width:19vh;height:14.4vh}#date{margin-bottom:1vmin}#clock{margin-bottom:1vmin}}
+@media(orientation:portrait){main{top:26%}#pip{width:38vh;height:14.4vh}#date{margin-bottom:1vmin}#clock{margin-bottom:1vmin}}
 </style>
 </head>
 
@@ -62,7 +62,7 @@ html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-
 <div id="background"></div>
 <div id="overlay"></div>
 
-<main><div id="pip" aria-hidden="true"><svg viewBox="0 0 240 182" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<main><div id="pip" aria-hidden="true"><svg viewBox="-120 0 480 182" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <defs>
 <radialGradient id="porcelain" cx="36%" cy="19%" r="82%"><stop stop-color="#fff"/><stop offset=".36" stop-color="#f5eee4"/><stop offset=".68" stop-color="#d6c9b9"/><stop offset=".87" stop-color="#8d7d72"/><stop offset=".97" stop-color="#563d29"/><stop offset="1" stop-color="#ffb76a"/></radialGradient>
 <linearGradient id="titanium"><stop stop-color="#241a14"/><stop offset=".17" stop-color="#ac9271"/><stop offset=".31" stop-color="#423933"/><stop offset=".55" stop-color="#e7d7c1"/><stop offset=".72" stop-color="#5a4d41"/><stop offset=".91" stop-color="#211b19"/><stop offset="1" stop-color="#dda867"/></linearGradient>
@@ -77,7 +77,7 @@ html,body,body *{pointer-events:none;-webkit-user-select:none;user-select:none;-
 <path d="M60 29Q107 -2 149 29M48 62Q60 29 88 23" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2"/><path d="M70 20Q100 25 107 49M154 26L148 48" stroke="#958574" stroke-opacity=".64" fill="none"/>
 <ellipse cx="39" cy="82" rx="21" ry="30" fill="url(#titanium)" stroke="#36281d" stroke-width="2"/><ellipse cx="36" cy="82" rx="15" ry="24" fill="url(#glass)" stroke="#b79a76"/><ellipse cx="36" cy="82" rx="11" ry="19" fill="url(#titanium)" opacity=".75"/>
 <g id="face"><rect x="64" y="44" width="114" height="86" rx="39" fill="url(#glass)" stroke="#433327" stroke-width="3"/><path d="M72 72Q84 36 144 49Q157 50 165 61Q111 46 72 72" fill="#fff" opacity=".13"/><path d="M143 49l8 2 6 14-9 -3zM154 53l6 4 6 13-6 -3z" fill="#fff" opacity=".16"/><g id="look"><g id="blink"><use xlink:href="#eye" x="-22"/><use xlink:href="#eye" x="22"/></g></g></g></g></g>
-<g id="paws"><use xlink:href="#paw" transform="translate(47 154)"/><use xlink:href="#paw" transform="translate(194 154) scale(-1 1)"/></g></svg></div>
+<g id="paws"><path id="arms" stroke="#817264" stroke-width="12" stroke-linecap="round" fill="none"/><use xlink:href="#paw" id="leftPaw" transform="translate(47 154)"/><use xlink:href="#paw" id="rightPaw" transform="translate(194 154) scale(-1 1)"/></g></svg></div>
   <div role="timer" id="clock"></div>
   <div id="date"></div>
   <div id="weather">Sylmar, CA 91342</div>
@@ -234,12 +234,21 @@ weather();
  var pet=byId('pip');
  function move(id,s){byId(id).setAttribute('transform',s)}
  function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+ function grip(){
+  var ratio=byId('clock').getBoundingClientRect().width*480/(398*pet.getBoundingClientRect().width);
+  var top=[40,48,40,39,56,40,48,40,40,40];
+  var l=120+(94+top[+lastTime.charAt(1)]-199)*ratio,r=120+(224+top[+lastTime.charAt(2)]-199)*ratio;
+  move('leftPaw','translate('+l+' 154)');move('rightPaw','translate('+r+' 154) scale(-1 1)');
+  byId('arms').setAttribute('d','M'+l+' 159 Q'+(l+12)+' 138 84 151 M'+r+' 159 Q'+(r-12)+' 138 139 151');
+ }
+ var gripTime='';
  function animate(){
   var now=Date.now(),t=(now-start)/1000;
   if(!active)return;
   if(t>22||document.hidden||document.documentElement.classList.contains('night')){
    pet.style.display='none';active=false;next=now+35000+Math.random()*40000;return;
   }
+  if(gripTime!==lastTime){grip();gripTime=lastTime}
   var rise=smooth(t/1.5)*smooth((22-t)/1.6),turn=smooth((t-4)/.85)-smooth((t-8)/1.2)+smooth((t-14)/.75)-smooth((t-17)/.8);
   var angle=11+3*Math.sin(t*1.2)-18*turn-13*(smooth((t-10)/.75)-smooth((t-12)/1.1));
   var gaze=5*Math.sin(t*.86)+6*turn;
@@ -256,9 +265,9 @@ weather();
  }
  function visit(){
   if(active||document.hidden||document.documentElement.classList.contains('night')||Date.now()<next)return;
-  active=true;start=Date.now();wink=2.5;pet.style.display='block';animate();
+  active=true;gripTime='';start=Date.now();wink=2.5;pet.style.display='block';animate();
  }
- visit();setInterval(visit,2000);
+ window.addEventListener('resize',function(){gripTime=''});visit();setInterval(visit,2000);
 })();
 </script>
 </body>
