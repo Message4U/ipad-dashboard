@@ -37,10 +37,21 @@ main{left:5%;width:46%}aside{right:5%;width:39%}
 #clock{width:100%;max-width:80vh;cursor:pointer;margin:0 0 3vmin;line-height:0}
 #clock svg{width:100%;height:auto;display:block;pointer-events:none}
 @media(orientation:portrait){#clock{max-width:58vh}}
+main,aside{top:41%}
+#verse{position:absolute;bottom:0;left:0;right:0;height:17%;box-sizing:border-box;border-top:1px solid #302a22;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%}
+#verse a{display:block;width:100%}#verseText{font:2.95vmin/1.25 Georgia,serif;color:#f5f1eb;display:block;max-height:10vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#verseRef{display:block;color:#ffb569;font:600 1.7vmin/1.4 -apple-system,Helvetica,sans-serif;letter-spacing:.08em;margin-top:1vmin}
+footer{bottom:18%;z-index:4}body>a{right:1%;bottom:17.5%;font-size:1.2vmin}
+@media(orientation:portrait){main{top:21%}aside{top:66%;transform:translateY(-50%) scale(.89)}#verse{height:13%}body>a{bottom:13.5%}footer{bottom:14%}}
+html.night body>*:not(main),html.night main>*:not(#clock){display:none!important}
+html.night main{top:50%;left:50%;width:57%;transform:translate(-50%,-50%)}
+html.night #clock{max-width:none;margin:0;pointer-events:none}
+html.night #clock path{stroke:#262626}html.night #clock circle{fill:#262626}
 </style>
 </head>
 
 <body>
+<section id="verse"><a href="https://www.bible.com/verse-of-the-day" target="_blank" rel="noopener noreferrer"><span id="verseText"></span><span id="verseRef">YouVersion · Verse of the Day</span></a></section>
 <div id="background"></div>
 <div id="overlay"></div>
 
@@ -130,6 +141,24 @@ function hideTools(){byId('tools').style.display='none'}
 byId('clock').onclick=function(){clearTimeout(timer);byId('tools').style.display='block';timer=setTimeout(hideTools,8000)};
 byId('clock').onkeydown=function(e){if(e.keyCode===13||e.keyCode===32)this.click()};
 byId('dark').onclick=function(){images.forEach(function(url){URL.revokeObjectURL(url)});images=[];byId('photos').value='';byId('background').style.backgroundImage='none';document.body.className='';hideTools()};
+var verseDay='',retryVerse=0;
+function checkVerse(now){
+ var key=stamp(now);
+ if(key===verseDay||Date.now()<retryVerse)return;
+ retryVerse=Date.now()+300000;
+ var label=byId('verseRef'),line=byId('verseText');
+ line.textContent='';label.textContent='YouVersion · Verse of the Day';
+ function show(v){
+  if(v.date.split('-').join('')!==stamp(new Date()))return;
+  verseDay=key;line.textContent=v.text;line.style.fontSize=v.text.length>200?'2.1vmin':v.text.length>115?'2.5vmin':'2.95vmin';
+  label.textContent=v.reference+'  ·  NIV  ·  YouVersion';
+  try{localStorage.setItem('dailyVerse',JSON.stringify(v))}catch(e){}
+ }
+ try{var saved=JSON.parse(localStorage.getItem('dailyVerse'));if(saved)show(saved)}catch(e){}
+ if(verseDay===key)return;
+ var req=new XMLHttpRequest();req.open('GET','https://raw.githubusercontent.com/Message4U/ipad-dashboard/main/verse.json?day='+key,true);req.timeout=18000;
+ req.onload=function(){try{show(JSON.parse(req.responseText))}catch(e){}};req.send();
+}
 function updateClock() {
   var d = new Date();
   if(lastDay!==d.toDateString()){lastDay=d.toDateString();offset=0;calendar()}
@@ -138,13 +167,17 @@ function updateClock() {
   var h = ("0"+d.getHours()).slice(-2);
   var m = ("0"+d.getMinutes()).slice(-2);
 
+  var night=d.getHours()>=22 || d.getHours()<6;
+  if(night!==document.documentElement.classList.contains('night')){document.documentElement.classList.toggle('night');hideTools()}
   drawTime(h,m);
+  if(!night)checkVerse(d);
   document.getElementById("date").textContent =
     days[d.getDay()]+", "+months[d.getMonth()]+" "+d.getDate();
 }
 
 updateClock();
 setInterval(updateClock,1000);
+document.addEventListener('visibilitychange',updateClock);window.addEventListener('pageshow',updateClock);
 
 function symbol(code) {
   if (code == null) return '–';
