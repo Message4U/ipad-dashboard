@@ -245,7 +245,7 @@ weather();
   var rect=pet.getBoundingClientRect(),edge=byId('verse').getBoundingClientRect().top;
   bubble.style.display='block';
   var w=bubble.offsetWidth,h=bubble.offsetHeight;
-  var x=Math.max(8,Math.min(window.innerWidth-w-8,rect.left+rect.width*.43-w-12));
+  var x=Math.max(8,Math.min(window.innerWidth-w-8,rect.left+rect.width*.25-w-22));
   var y=Math.max(h/2+8,Math.min(edge-h/2-5,rect.top+rect.height*.47));
   bubble.style.left=x+'px';bubble.style.top=y+'px';
   bubble.style.opacity=Math.min(1,(t-1.6)*3,(57.4-t)*3);
