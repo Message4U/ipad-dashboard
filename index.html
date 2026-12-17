@@ -27,6 +27,13 @@ th{color:#888;font-size:1.6vmin;letter-spacing:.08em;font-weight:500}th,td{heigh
 a{color:inherit;text-decoration:none}td a{display:inline-block;width:5.4vmin;line-height:5.4vmin;border-radius:50%;font-size:2.4vmin}td:first-child{color:#aaa}a.today{background:#ffc084;color:#000;font-weight:600}
 footer{display:none;position:absolute;bottom:4%;left:5%;background:#000}input{position:absolute;opacity:0;width:1px;height:1px}body>a{position:absolute;right:6%;bottom:4%;color:#777;font-size:1.5vmin}
 @media(orientation:portrait){main,aside{width:78%;left:11%}main{top:25%}aside{top:72%}#date{margin-bottom:3vmin}nav{margin-bottom:0}footer{bottom:0}body>a{bottom:1%}}
+main{left:5%;width:46%}aside{right:5%;width:39%}
+#clock{font-size:25vmin;font-weight:650;color:#fff;letter-spacing:-.065em;line-height:1.04;font-variant-numeric:tabular-nums;white-space:nowrap;transform-origin:left center}
+#clock i{font-style:normal;color:#ffc084;font-weight:500;position:relative;top:-.05em;margin:0 .03em}
+#tabs{display:flex;align-items:center;margin-bottom:2vmin}#tabs button{font-size:2.2vmin;padding:1.3vmin;color:#999}#tabs .on{color:#ffc084}#prefs{margin-left:auto}
+#agenda,#setup{height:55vmin}#agenda iframe{width:100%;height:100%;border:0;background:white;-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+#setup{padding:3vmin 1vmin;box-sizing:border-box;line-height:1.5;color:#bbb}#setup input{position:static;opacity:1;display:block;width:100%;height:auto;font:inherit;box-sizing:border-box;background:#111;color:white;border:1px solid #555;border-radius:1vmin;padding:1.6vmin;margin:2vmin 0}#setup button{padding:1.5vmin}#setup #saveCal{background:#ffc084;color:black;border-radius:1vmin}#setup label{padding:0;color:white;font-size:3vmin}#setup p{font-size:2vmin}
+@media(orientation:portrait){main,aside{width:82%;left:9%}#clock{font-size:20vmin}aside{top:73%}#agenda,#setup{height:48vmin}#tabs{margin:0}}
 </style>
 </head>
 
@@ -41,7 +48,8 @@ footer{display:none;position:absolute;bottom:4%;left:5%;background:#000}input{po
   <div id="forecast"></div><div id="status"></div>
 </main>
 
-<aside><nav><button id="month" aria-label="Voltar ao mês atual"></button><button id="prev" aria-label="Mês anterior">‹</button><button id="next" aria-label="Próximo mês">›</button></nav><table><thead><tr><th>DOM</th><th>SEG</th><th>TER</th><th>QUA</th><th>QUI</th><th>SEX</th><th>SÁB</th></tr></thead><tbody id="dates"></tbody></table></aside>
+<aside><div id="tabs"><button id="localMonth">Mês</button><button id="googleTab">Google Calendar</button><button id="prefs" aria-label="Configurar agenda">⚙</button></div>
+<form id="setup" style="display:none"><label for="calId">Sua agenda</label><p>Digite o e-mail da sua agenda principal ou o ID de outro calendário. Use a conta Google que já está aberta no Safari.</p><input id="calId" type="email" placeholder="E-mail do Google Calendar" autocapitalize="none" autocorrect="off" required><button id="saveCal" type="submit">Mostrar agenda</button><button type="button" id="removeCal">Esquecer</button><p>O identificador fica neste navegador e é enviado ao Google. Mantenha a agenda privada.</p></form><div id="agenda" style="display:none"></div><div id="monthly"><nav><button id="month" aria-label="Voltar ao mês atual"></button><button id="prev" aria-label="Mês anterior">‹</button><button id="next" aria-label="Próximo mês">›</button></nav><table><thead><tr><th>DOM</th><th>SEG</th><th>TER</th><th>QUA</th><th>QUI</th><th>SEX</th><th>SÁB</th></tr></thead><tbody id="dates"></tbody></table></div></aside>
 <footer id="tools"><button id="dark">Preto</button>
   <label for="photos">＋ Fotos</label>
   <input type="file" id="photos" accept="image/*" multiple>
@@ -51,6 +59,31 @@ footer{display:none;position:absolute;bottom:4%;left:5%;background:#000}input{po
 <a href="https://open-meteo.com/">Open-Meteo</a>
 
 <script>
+var keyCal='ipad.calendar.id', calId='', selectedDate='', currentView='';
+try{calId=localStorage.getItem(keyCal)||''}catch(e){}
+function viewCal(mode){
+ if(mode==='agenda'&&!calId)mode='setup';
+ currentView=mode;
+ ['monthly','agenda','setup'].forEach(function(id){byId(id).style.display=id===mode?'block':'none'});
+ byId('localMonth').className=mode==='monthly'?'on':'';
+ byId('googleTab').className=mode==='monthly'?'':'on';
+ byId('agenda').innerHTML='';
+ if(mode==='setup')byId('calId').value=calId;
+ if(mode!=='agenda')return;
+ var frame=document.createElement('iframe');frame.title='Google Calendar';
+ frame.src='https://calendar.google.com/calendar/embed?mode=AGENDA&hl=pt_BR&showTitle=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&ctz=America%2FLos_Angeles&src='+encodeURIComponent(calId)+(selectedDate?'&dates='+selectedDate:'');
+ byId('agenda').appendChild(frame);
+}
+byId('localMonth').onclick=function(){viewCal('monthly')};
+byId('googleTab').onclick=function(){selectedDate='';viewCal('agenda')};
+byId('prefs').onclick=function(){viewCal('setup')};
+byId('setup').onsubmit=function(e){e.preventDefault();calId=byId('calId').value.trim();try{localStorage.setItem(keyCal,calId)}catch(err){}viewCal('agenda')};
+byId('removeCal').onclick=function(){calId='';selectedDate='';byId('calId').value='';try{localStorage.removeItem(keyCal)}catch(e){}viewCal('monthly')};
+function stamp(d){return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2)}
+byId('dates').onclick=function(e){var a=e.target;if(a.tagName!=='A')return;e.preventDefault();var d=new Date(),f=new Date(d.getFullYear(),d.getMonth()+offset,Number(a.textContent));selectedDate=stamp(f);f.setDate(f.getDate()+1);selectedDate+='/'+stamp(f);viewCal('agenda')};
+viewCal(calId?'agenda':'monthly');
+function sizeClock(){var c=byId('clock');c.style.transform='scale('+Math.min(1,c.clientWidth/c.scrollWidth)+')'}
+window.addEventListener('resize',sizeClock);
 var offset=0,lastDay='',timer;
 function byId(id){return document.getElementById(id)}
 function calendar(){
@@ -88,7 +121,7 @@ function updateClock() {
   var h = ("0"+d.getHours()).slice(-2);
   var m = ("0"+d.getMinutes()).slice(-2);
 
-  document.getElementById("clock").textContent = h+":"+m;
+  if(byId('clock').textContent!==h+':'+m){byId('clock').innerHTML=h+'<i>:</i>'+m;sizeClock()}
   document.getElementById("date").textContent =
     days[d.getDay()]+", "+d.getDate()+" de "+months[d.getMonth()];
 }
