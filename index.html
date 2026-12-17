@@ -74,6 +74,23 @@ a {
   color: white;
   font-size: 12px;
 }
+
+#forecast {
+  margin-top:3vmin;
+  background:rgba(12,23,37,.62);
+  display:table;
+  table-layout:fixed;
+  width:83vmin;
+  border-radius:2.5vmin;
+  font-size:2.35vmin;
+}
+#forecast:empty {display:none}
+.day {display:table-cell;text-align:center;padding:2vmin 0}
+.day + .day {border-left:1px solid rgba(255,255,255,.16)}
+.day span {color:#ced9e7}
+.icon {font-size:4vmin;margin:1vmin 0}
+.rain {margin-top:1vmin;color:#bce4ff;font-size:2vmin}
+#status {margin-top:1em}
 </style>
 </head>
 
@@ -84,7 +101,8 @@ a {
 <main>
   <div id="clock"></div>
   <div id="date"></div>
-  <div id="weather">Los Angeles</div>
+  <div id="weather">Sylmar, CA 91342</div>
+  <div id="forecast"></div><div id="status"></div>
 </main>
 
 <footer>
@@ -118,26 +136,54 @@ function updateClock() {
 updateClock();
 setInterval(updateClock,1000);
 
+function symbol(code) {
+  if (code == null) return '–';
+  if (code === 0) return '☀️';
+  if (code < 3) return '⛅';
+  if (code === 3) return '☁️';
+  if (code < 50) return '🌫️';
+  if (code >= 95) return '⛈️';
+  if ((code >= 71 && code <= 77) || code >= 85) return '❄️';
+  return '🌧️';
+}
+function value(n,unit) {
+  return typeof n === 'number' ? Math.round(n)+unit : '–';
+}
+function render(data) {
+  var d=data.daily, cards='';
+  var days=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  for(var i=0;i<5;i++) {
+    var parts=d.time[i].split('-');
+    var day=new Date(Date.UTC(+parts[0],parts[1]-1,+parts[2])).getUTCDay();
+    cards+='<div class="day">'+(i ? days[day] : 'Hoje')+
+      '<div class="icon">'+symbol(d.weather_code[i])+'</div>'+
+      '<b>'+value(d.temperature_2m_max[i],'°')+'</b> '+
+      '<span>'+value(d.temperature_2m_min[i],'°')+'</span>'+
+      '<div class="rain">💧'+value(d.precipitation_probability_max[i],'%')+'</div></div>';
+  }
+  document.getElementById('weather').textContent=value(data.current.temperature_2m,'°C')+' · Sylmar, CA 91342';
+  document.getElementById('forecast').innerHTML=cards;
+  document.getElementById('status').textContent='';
+}
 function weather() {
-  var x = new XMLHttpRequest();
-  x.open("GET",
-    "https://api.open-meteo.com/v1/forecast?latitude=34.05&longitude=-118.24&current=temperature_2m",
-    true
-  );
-  x.onload = function() {
-    try {
-      var data = JSON.parse(x.responseText);
-      var temp = Math.round(data.current.temperature_2m);
-      document.getElementById("weather").textContent =
-        temp+"°C  •  Los Angeles";
-    } catch(e) {}
+  var x=new XMLHttpRequest();
+  function fail(){
+    document.getElementById('status').textContent='Previsão indisponível. Nova tentativa em 5 min.';
+    document.getElementById('forecast').innerHTML='';
+    document.getElementById('weather').textContent='Sylmar, CA 91342';
+    setTimeout(weather,300000);
+  }
+  x.open('GET','https://api.open-meteo.com/v1/forecast?latitude=34.2913&longitude=-118.4142&current=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FLos_Angeles&forecast_days=5',true);
+  x.timeout=20000;
+  x.onerror=x.ontimeout=fail;
+  x.onload=function(){
+    try {render(JSON.parse(x.responseText));}
+    catch(e){fail();return;}
+    setTimeout(weather,1800000);
   };
   x.send();
 }
-
 weather();
-setInterval(weather,900000);
-
 var images = [];
 var current = 0;
 
